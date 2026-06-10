@@ -418,6 +418,12 @@ function handleSubmit(e) {
   const form = document.getElementById('contactForm');
   const success = document.getElementById('formSuccess');
 
+  var email = document.getElementById('formEmail').value.trim();
+  var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(email)) {
+    return;
+  }
+
   form.style.display = 'none';
   success.classList.add('show');
 
@@ -455,15 +461,30 @@ function startQuiz() {
 function renderQuizQuestion() {
   const content = document.getElementById('quizContent');
   const q = quizQuestions[currentQuizQuestion];
-
   const qLabel = i18n[currentLang].quiz_question_label;
-  content.innerHTML = `
-    <div style="margin-bottom:8px;font-size:0.85rem;color:var(--text-muted);">${qLabel} ${currentQuizQuestion + 1} / ${quizQuestions.length}</div>
-    <h2>${q.question}</h2>
-    <div style="margin-top:24px;">
-      ${q.options.map((opt, i) => `<button class="quiz-option" onclick="answerQuiz(${i})">${opt}</button>`).join('')}
-    </div>
-  `;
+
+  content.textContent = '';
+
+  const counter = document.createElement('div');
+  counter.style.cssText = 'margin-bottom:8px;font-size:0.85rem;color:var(--text-muted);';
+  counter.textContent = qLabel + ' ' + (currentQuizQuestion + 1) + ' / ' + quizQuestions.length;
+
+  const heading = document.createElement('h2');
+  heading.textContent = q.question;
+
+  const optionsWrap = document.createElement('div');
+  optionsWrap.style.marginTop = '24px';
+  q.options.forEach(function (opt, i) {
+    var btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt;
+    btn.addEventListener('click', function () { answerQuiz(i); });
+    optionsWrap.appendChild(btn);
+  });
+
+  content.appendChild(counter);
+  content.appendChild(heading);
+  content.appendChild(optionsWrap);
 }
 
 function answerQuiz(answerIndex) {
@@ -479,20 +500,37 @@ function answerQuiz(answerIndex) {
 
 function showQuizResult() {
   const content = document.getElementById('quizContent');
-  // Simple: pick the most frequent answer
   const counts = [0, 0, 0, 0];
   quizAnswers.forEach(a => counts[a]++);
   const resultIndex = counts.indexOf(Math.max(...counts));
   const result = quizResults[resultIndex];
 
-  content.innerHTML = `
-    <div class="quiz-result">
-      <div style="font-size:4rem;margin-bottom:20px;">�</div>
-      <h3>${result.title}</h3>
-      <p style="color:var(--text-secondary);line-height:1.8;margin-bottom:24px;">${result.desc}</p>
-      <button class="btn btn-primary" onclick="closeQuiz()">${i18n[currentLang].quiz_done}</button>
-    </div>
-  `;
+  content.textContent = '';
+
+  var wrapper = document.createElement('div');
+  wrapper.className = 'quiz-result';
+
+  var icon = document.createElement('div');
+  icon.style.cssText = 'font-size:4rem;margin-bottom:20px;';
+  icon.textContent = '\uD83C\uDFAC';
+
+  var title = document.createElement('h3');
+  title.textContent = result.title;
+
+  var desc = document.createElement('p');
+  desc.style.cssText = 'color:var(--text-secondary);line-height:1.8;margin-bottom:24px;';
+  desc.textContent = result.desc;
+
+  var doneBtn = document.createElement('button');
+  doneBtn.className = 'btn btn-primary';
+  doneBtn.textContent = i18n[currentLang].quiz_done;
+  doneBtn.addEventListener('click', closeQuiz);
+
+  wrapper.appendChild(icon);
+  wrapper.appendChild(title);
+  wrapper.appendChild(desc);
+  wrapper.appendChild(doneBtn);
+  content.appendChild(wrapper);
 }
 
 function closeQuiz() {
