@@ -10,6 +10,13 @@ window.addEventListener('load', () => {
   const circumference = 2 * Math.PI * 100; // r=100
   let count = 3;
 
+  if (!loader || !loaderNumber) {
+    console.warn('[Loader] Required elements #loader or #loaderNumber not found, skipping loader.');
+    document.body.style.overflow = 'auto';
+    initAllAnimations();
+    return;
+  }
+
   function animateSweep() {
     if (loaderSweep) {
       loaderSweep.style.strokeDashoffset = circumference;
@@ -45,21 +52,25 @@ const cursorRing = document.getElementById('cursorRing');
 let mouseX = 0, mouseY = 0;
 let ringX = 0, ringY = 0;
 
-document.addEventListener('mousemove', (e) => {
-  mouseX = e.clientX;
-  mouseY = e.clientY;
-  cursorDot.style.left = mouseX + 'px';
-  cursorDot.style.top = mouseY + 'px';
-});
+if (cursorDot && cursorRing) {
+  document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    cursorDot.style.left = mouseX + 'px';
+    cursorDot.style.top = mouseY + 'px';
+  });
 
-function animateCursor() {
-  ringX += (mouseX - ringX) * 0.15;
-  ringY += (mouseY - ringY) * 0.15;
-  cursorRing.style.left = ringX + 'px';
-  cursorRing.style.top = ringY + 'px';
-  requestAnimationFrame(animateCursor);
+  function animateCursor() {
+    ringX += (mouseX - ringX) * 0.15;
+    ringY += (mouseY - ringY) * 0.15;
+    cursorRing.style.left = ringX + 'px';
+    cursorRing.style.top = ringY + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+} else {
+  console.warn('[Cursor] Custom cursor elements not found, using default cursor.');
 }
-animateCursor();
 
 // Cursor hover effect on interactive elements
 const hoverTargets = document.querySelectorAll('a, button, .project-card, .interactive-card, .info-card, input, textarea');
@@ -115,6 +126,10 @@ function updateActiveNav() {
 // ========== Particles ==========
 function createParticles() {
   const container = document.getElementById('heroParticles');
+  if (!container) {
+    console.warn('[Particles] #heroParticles container not found, skipping particle creation.');
+    return;
+  }
   const count = 50;
   for (let i = 0; i < count; i++) {
     const particle = document.createElement('div');
@@ -145,6 +160,10 @@ let isDeleting = false;
 let typeSpeed = 80;
 
 function typeWriter() {
+  if (!typewriterEl) {
+    console.warn('[Typewriter] #typewriter element not found, skipping effect.');
+    return;
+  }
   const currentText = typewriterTexts[textIndex];
   if (isDeleting) {
     typewriterEl.textContent = currentText.substring(0, charIndex - 1);
@@ -374,9 +393,17 @@ const projectsData = [
 ];
 
 function openProjectModal(index) {
+  if (index < 0 || index >= projectsData.length) {
+    console.error('[Modal] Invalid project index:', index);
+    return;
+  }
   const projectEn = projectsData[index];
   const project = (currentLang === 'zh' && projectsDataI18n.zh[index]) ? { ...projectEn, ...projectsDataI18n.zh[index], image: projectEn.image, gallery: projectEn.gallery } : projectEn;
   const modal = document.getElementById('projectModal');
+  if (!modal) {
+    console.error('[Modal] #projectModal element not found.');
+    return;
+  }
 
   document.getElementById('modalImage').src = project.image;
   document.getElementById('modalImage').alt = project.title;
@@ -417,6 +444,22 @@ function handleSubmit(e) {
   e.preventDefault();
   const form = document.getElementById('contactForm');
   const success = document.getElementById('formSuccess');
+
+  if (!form || !success) {
+    console.error('[Form] Required form elements not found (#contactForm or #formSuccess).');
+    return;
+  }
+
+  const name = form.querySelector('[name="name"]');
+  const email = form.querySelector('[name="email"]');
+  if (name && !name.value.trim()) {
+    name.focus();
+    return;
+  }
+  if (email && !email.value.trim()) {
+    email.focus();
+    return;
+  }
 
   form.style.display = 'none';
   success.classList.add('show');
@@ -937,7 +980,11 @@ function toggleLanguage() {
 function hoverVideoPlay(cardImage) {
   const video = cardImage.querySelector('.card-video');
   if (video) {
-    video.play().catch(() => {});
+    video.play().catch((err) => {
+      if (err.name !== 'AbortError') {
+        console.warn('[Video] Hover play failed:', err.message);
+      }
+    });
   }
 }
 
@@ -954,13 +1001,25 @@ function openVideoModal(src) {
   const overlay = document.getElementById('videoOverlay');
   const player = document.getElementById('videoModalPlayer');
   const source = document.getElementById('videoModalSource');
+  if (!overlay || !player || !source) {
+    console.error('[Video] Video modal elements not found.');
+    return;
+  }
+  if (!src) {
+    console.error('[Video] No video source provided.');
+    return;
+  }
   source.src = src;
   player.load();
   overlay.classList.add('active');
   document.body.style.overflow = 'hidden';
   // Wait for curtain animation then play
   setTimeout(() => {
-    player.play().catch(() => {});
+    player.play().catch((err) => {
+      if (err.name !== 'AbortError') {
+        console.error('[Video] Modal playback failed:', err.message);
+      }
+    });
   }, 1000);
 }
 
@@ -1134,7 +1193,25 @@ function initSectionAnimations() {
 function initThemeToggle() {
   const btn = document.getElementById('themeToggle');
   if (!btn) return;
-  const saved = localStorage.getItem('theme');
+
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem('theme');
+    } catch (e) {
+      console.warn('[Theme] Unable to read from localStorage:', e.message);
+      return null;
+    }
+  }
+
+  function storeTheme(value) {
+    try {
+      localStorage.setItem('theme', value);
+    } catch (e) {
+      console.warn('[Theme] Unable to write to localStorage:', e.message);
+    }
+  }
+
+  const saved = getStoredTheme();
   if (saved === 'light') {
     document.body.classList.add('light-theme');
     btn.querySelector('.theme-icon').textContent = '🌙';
@@ -1143,7 +1220,7 @@ function initThemeToggle() {
   btn.addEventListener('click', () => {
     document.body.classList.toggle('light-theme');
     const isLight = document.body.classList.contains('light-theme');
-    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    storeTheme(isLight ? 'light' : 'dark');
     btn.querySelector('.theme-icon').textContent = isLight ? '🌙' : '☀️';
   });
 }
