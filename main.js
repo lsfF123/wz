@@ -1181,3 +1181,50 @@ document.addEventListener('keydown', (e) => {
     closePhotoViewer();
   }
 });
+
+// ========== Module Exports (for testing) ==========
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    animateCounter,
+    answerQuiz,
+    showQuizResult,
+    startQuiz,
+    renderQuizQuestion,
+    closeQuiz,
+    generateColors,
+    applyLanguage,
+    toggleLanguage,
+    handleSubmit,
+    openProjectModal,
+    closeProjectModal,
+    showResources,
+    closeResources,
+    openQRCode,
+    closeQRCode,
+    openVideoModal,
+    closeVideoModal,
+    switchHeroPhoto,
+    openPhotoViewer,
+    closePhotoViewer,
+    initThemeToggle,
+    initFilmCountdown,
+    initShowcase,
+    initAllAnimations,
+    createParticles,
+    typeWriter,
+    hoverVideoPlay,
+    hoverVideoPause,
+    // Expose data/state for testing
+    get projectsData() { return projectsData; },
+    get quizQuestions() { return quizQuestions; },
+    get quizResults() { return quizResults; },
+    get quizAnswers() { return quizAnswers; },
+    get i18n() { return i18n; },
+    get currentLang() { return currentLang; },
+    get typewriterTexts() { return typewriterTexts; },
+    get isDeleting() { return isDeleting; },
+    get charIndex() { return charIndex; },
+    get textIndex() { return textIndex; },
+    get currentQuizQuestion() { return currentQuizQuestion; },
+  };
+}
