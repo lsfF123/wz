@@ -170,31 +170,19 @@ function typeWriter() {
 
 // ========== Scroll Animations (Intersection Observer) ==========
 function initScrollAnimations() {
-  const animElements = document.querySelectorAll('.anim-slide-up, .anim-slide-right, .anim-slide-left, .anim-fade-in, .anim-scale-x, .anim-fly-in');
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const delay = getComputedStyle(entry.target).getPropertyValue('--delay') || '0s';
-        const delayMs = parseFloat(delay) * 1000;
-        setTimeout(() => {
-          entry.target.classList.add('visible');
-        }, delayMs);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, {
-    threshold: 0.15,
-    rootMargin: '0px 0px -50px 0px'
-  });
-
-  animElements.forEach(el => observer.observe(el));
+  createScrollTriggered(
+    '.anim-slide-up, .anim-slide-right, .anim-slide-left, .anim-fade-in, .anim-scale-x, .anim-fly-in',
+    (el) => {
+      const delay = getComputedStyle(el).getPropertyValue('--delay') || '0s';
+      const delayMs = parseFloat(delay) * 1000;
+      setTimeout(() => { el.classList.add('visible'); }, delayMs);
+    }
+  );
 }
 
 // ========== Parallax on Scroll ==========
 function initParallax() {
   const layers = document.querySelectorAll('.hero-bg-layer');
-
   window.addEventListener('scroll', () => {
     const scrollY = window.scrollY;
     layers.forEach(layer => {
@@ -206,53 +194,25 @@ function initParallax() {
 
 // ========== Image Parallax Effect ==========
 function initImageParallax() {
-  const cards = document.querySelectorAll('.card-image img, .photo-frame img');
-
-  window.addEventListener('scroll', () => {
-    cards.forEach(img => {
-      const rect = img.getBoundingClientRect();
-      const windowH = window.innerHeight;
-      if (rect.top < windowH && rect.bottom > 0) {
-        const progress = (windowH - rect.top) / (windowH + rect.height);
-        const translateY = (progress - 0.5) * 30;
-        img.style.transform = `translateY(${translateY}px) scale(1.05)`;
-      }
-    });
+  createScrollParallax('.card-image img, .photo-frame img', (img, progress) => {
+    const translateY = (progress - 0.5) * 30;
+    img.style.transform = `translateY(${translateY}px) scale(1.05)`;
   });
 }
 
 // ========== Skill Bar Animation ==========
 function initSkillBars() {
-  const skillFills = document.querySelectorAll('.skill-fill');
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const width = entry.target.dataset.width;
-        entry.target.style.width = width + '%';
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.5 });
-
-  skillFills.forEach(fill => observer.observe(fill));
+  createScrollTriggered('.skill-fill', (el) => {
+    el.style.width = el.dataset.width + '%';
+  }, { threshold: 0.5, rootMargin: '0px' });
 }
 
 // ========== Counter Animation ==========
 function initCounters() {
-  const counters = document.querySelectorAll('.stat-number');
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const target = parseInt(entry.target.dataset.target);
-        animateCounter(entry.target, target);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.5 });
-
-  counters.forEach(counter => observer.observe(counter));
+  createScrollTriggered('.stat-number', (el) => {
+    const target = parseInt(el.dataset.target);
+    animateCounter(el, target);
+  }, { threshold: 0.5, rootMargin: '0px' });
 }
 
 function animateCounter(el, target) {
@@ -373,10 +333,11 @@ const projectsData = [
   }
 ];
 
+const projectModalManager = createModalManager('projectModal');
+
 function openProjectModal(index) {
   const projectEn = projectsData[index];
   const project = (currentLang === 'zh' && projectsDataI18n.zh[index]) ? { ...projectEn, ...projectsDataI18n.zh[index], image: projectEn.image, gallery: projectEn.gallery } : projectEn;
-  const modal = document.getElementById('projectModal');
 
   document.getElementById('modalImage').src = project.image;
   document.getElementById('modalImage').alt = project.title;
@@ -398,19 +359,10 @@ function openProjectModal(index) {
     gallery.appendChild(img);
   });
 
-  modal.classList.add('active');
-  document.body.style.overflow = 'hidden';
+  projectModalManager.open();
 }
 
-function closeProjectModal() {
-  const modal = document.getElementById('projectModal');
-  modal.classList.remove('active');
-  document.body.style.overflow = 'auto';
-}
-
-document.getElementById('projectModal').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) closeProjectModal();
-});
+function closeProjectModal() { projectModalManager.close(); }
 
 // ========== Contact Form ==========
 function handleSubmit(e) {
@@ -445,10 +397,11 @@ const quizResults = [
 let currentQuizQuestion = 0;
 let quizAnswers = [];
 
+const quizModal = createModalManager('quizOverlay');
 function startQuiz() {
   currentQuizQuestion = 0;
   quizAnswers = [];
-  document.getElementById('quizOverlay').classList.add('active');
+  quizModal.open();
   renderQuizQuestion();
 }
 
@@ -495,26 +448,12 @@ function showQuizResult() {
   `;
 }
 
-function closeQuiz() {
-  document.getElementById('quizOverlay').classList.remove('active');
-}
-
-document.getElementById('quizOverlay').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) closeQuiz();
-});
+function closeQuiz() { quizModal.close(); }
 
 // ========== Resources ==========
-function showResources() {
-  document.getElementById('resourcesOverlay').classList.add('active');
-}
-
-function closeResources() {
-  document.getElementById('resourcesOverlay').classList.remove('active');
-}
-
-document.getElementById('resourcesOverlay').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) closeResources();
-});
+const resourcesModal = createModalManager('resourcesOverlay');
+function showResources() { resourcesModal.open(); }
+function closeResources() { resourcesModal.close(); }
 
 // ========== Color Generator ==========
 function generateColors() {
@@ -541,104 +480,59 @@ function generateColors() {
 }
 
 // ========== WeChat QR Code Popup ==========
-function openQRCode() {
-  document.getElementById('qrOverlay').classList.add('active');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeQRCode(e) {
-  if (e && e.target !== e.currentTarget && !e.target.classList.contains('modal-close')) return;
-  document.getElementById('qrOverlay').classList.remove('active');
-  document.body.style.overflow = 'auto';
-}
+const qrModal = createModalManager('qrOverlay');
+function openQRCode() { qrModal.open(); }
+function closeQRCode(e) { qrModal.close(e); }
 
 // ========== Magnetic Button Effect ==========
 function initMagneticButtons() {
-  const buttons = document.querySelectorAll('.magnetic-btn');
-
-  buttons.forEach(btn => {
-    btn.addEventListener('mousemove', (e) => {
-      const rect = btn.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-      btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
-    });
-
-    btn.addEventListener('mouseleave', () => {
-      btn.style.transform = 'translate(0, 0)';
-    });
-  });
+  createHoverEffect('.magnetic-btn', (e, rect) => {
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    return `translate(${x * 0.3}px, ${y * 0.3}px)`;
+  }, 'translate(0, 0)');
 }
 
 // ========== Tilt Effect on Project Cards ==========
 function initTiltCards() {
-  const cards = document.querySelectorAll('.project-card');
-
-  cards.forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      const rotateX = (y - 0.5) * -10;
-      const rotateY = (x - 0.5) * 10;
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
-    });
-  });
+  createHoverEffect('.project-card', (e, rect) => {
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const rotateX = (y - 0.5) * -10;
+    const rotateY = (x - 0.5) * 10;
+    return `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+  }, 'perspective(1000px) rotateX(0) rotateY(0) scale(1)');
 }
 
 // ========== Smooth Scroll with Parallax Sections ==========
 function initSectionParallax() {
-  const sections = document.querySelectorAll('section');
-
-  window.addEventListener('scroll', () => {
-    sections.forEach(section => {
-      const rect = section.getBoundingClientRect();
-      const windowH = window.innerHeight;
-
-      if (rect.top < windowH && rect.bottom > 0) {
-        const progress = (windowH - rect.top) / (windowH + rect.height);
-        const header = section.querySelector('.section-header');
-        if (header) {
-          header.style.transform = `translateY(${(progress - 0.5) * -20}px)`;
-        }
-      }
-    });
+  createScrollParallax('section', (section, progress) => {
+    const header = section.querySelector('.section-header');
+    if (header) {
+      header.style.transform = `translateY(${(progress - 0.5) * -20}px)`;
+    }
   });
 }
 
 // ========== Text Reveal Animation ==========
 function initTextReveal() {
-  const titles = document.querySelectorAll('.section-title:not(.anim-fly-in)');
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const text = entry.target.textContent;
-        entry.target.innerHTML = '';
-        text.split('').forEach((char, i) => {
-          const span = document.createElement('span');
-          span.textContent = char;
-          span.style.display = 'inline-block';
-          span.style.opacity = '0';
-          span.style.transform = 'translateY(30px) rotate(5deg)';
-          span.style.transition = `all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.04}s`;
-          entry.target.appendChild(span);
-
-          setTimeout(() => {
-            span.style.opacity = '1';
-            span.style.transform = 'translateY(0) rotate(0)';
-          }, 100);
-        });
-        observer.unobserve(entry.target);
-      }
+  createScrollTriggered('.section-title:not(.anim-fly-in)', (el) => {
+    const text = el.textContent;
+    el.innerHTML = '';
+    text.split('').forEach((char, i) => {
+      const span = document.createElement('span');
+      span.textContent = char;
+      span.style.display = 'inline-block';
+      span.style.opacity = '0';
+      span.style.transform = 'translateY(30px) rotate(5deg)';
+      span.style.transition = `all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.04}s`;
+      el.appendChild(span);
+      setTimeout(() => {
+        span.style.opacity = '1';
+        span.style.transform = 'translateY(0) rotate(0)';
+      }, 100);
     });
-  }, { threshold: 0.5 });
-
-  titles.forEach(title => observer.observe(title));
+  }, { threshold: 0.5, rootMargin: '0px' });
 }
 
 // ========== Showcase duplication for infinite scroll ==========
@@ -950,29 +844,24 @@ function hoverVideoPause(cardImage) {
 }
 
 // ========== Fullscreen Video Modal ==========
+const videoModal = createModalManager('videoOverlay', {
+  onClose: () => {
+    const player = document.getElementById('videoModalPlayer');
+    player.pause();
+    player.currentTime = 0;
+  }
+});
+
 function openVideoModal(src) {
-  const overlay = document.getElementById('videoOverlay');
   const player = document.getElementById('videoModalPlayer');
   const source = document.getElementById('videoModalSource');
   source.src = src;
   player.load();
-  overlay.classList.add('active');
-  document.body.style.overflow = 'hidden';
-  // Wait for curtain animation then play
-  setTimeout(() => {
-    player.play().catch(() => {});
-  }, 1000);
+  videoModal.open();
+  setTimeout(() => { player.play().catch(() => {}); }, 1000);
 }
 
-function closeVideoModal(e) {
-  if (e && e.target !== e.currentTarget && !e.target.classList.contains('modal-close')) return;
-  const overlay = document.getElementById('videoOverlay');
-  const player = document.getElementById('videoModalPlayer');
-  player.pause();
-  player.currentTime = 0;
-  overlay.classList.remove('active');
-  document.body.style.overflow = 'auto';
-}
+function closeVideoModal(e) { videoModal.close(e); }
 
 // ========== Hero Photo Switch ==========
 function switchHeroPhoto(thumb) {
@@ -988,20 +877,18 @@ function switchHeroPhoto(thumb) {
 }
 
 // ========== Photo Viewer ==========
+const photoViewerModal = createModalManager('photoViewer');
+
 function openPhotoViewer(el) {
   const img = el.querySelector('img');
   if (!img) return;
-  const overlay = document.getElementById('photoViewer');
   document.getElementById('photoViewerImg').src = img.src;
-  overlay.classList.add('active');
-  document.body.style.overflow = 'hidden';
+  photoViewerModal.open();
 }
 
 function closePhotoViewer(e) {
   if (e && e.target.tagName === 'IMG') return;
-  const overlay = document.getElementById('photoViewer');
-  overlay.classList.remove('active');
-  document.body.style.overflow = 'auto';
+  photoViewerModal.close();
 }
 
 // ========== Film Countdown Timer ==========
@@ -1103,31 +990,24 @@ function initFlyInTitles() {
 }
 
 // ========== Per-Section Unique Entrance Animations ==========
-function initSectionAnimations() {
-  const sections = document.querySelectorAll('[data-anim]');
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const section = entry.target;
-        section.classList.add('section-visible');
-        // Stagger children
-        const animType = section.getAttribute('data-anim');
-        let children;
-        if (animType === 'fly-in') children = section.querySelectorAll('.about-grid > *');
-        else if (animType === 'flip-in') children = section.querySelectorAll('.project-card');
-        else if (animType === 'zoom-in') children = section.querySelectorAll('.interactive-card');
-        else if (animType === 'rise-up') children = section.querySelectorAll('.contact-grid > *');
-        if (children) {
-          children.forEach((child, i) => {
-            child.style.transitionDelay = (i * 0.12 + 0.15) + 's';
-          });
-        }
-        observer.unobserve(section);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+const sectionAnimChildSelectors = {
+  'fly-in': '.about-grid > *',
+  'flip-in': '.project-card',
+  'zoom-in': '.interactive-card',
+  'rise-up': '.contact-grid > *'
+};
 
-  sections.forEach(s => observer.observe(s));
+function initSectionAnimations() {
+  createScrollTriggered('[data-anim]', (section) => {
+    section.classList.add('section-visible');
+    const animType = section.getAttribute('data-anim');
+    const childSelector = sectionAnimChildSelectors[animType];
+    if (childSelector) {
+      section.querySelectorAll(childSelector).forEach((child, i) => {
+        child.style.transitionDelay = (i * 0.12 + 0.15) + 's';
+      });
+    }
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
 }
 
 // ========== Dark / Light Theme Toggle ==========
